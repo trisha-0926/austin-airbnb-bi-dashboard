@@ -1,0 +1,103 @@
+// ============================================================
+// Austin Airbnb Dashboard — DAX Measures
+// Model: Fact_Listings (grain = listing_id), Dim_Host, Dim_RoomType, Dim_Date
+// ============================================================
+
+// ---------- CORE VOLUME ----------
+
+Total Listings = COUNTROWS(Fact_Listings)
+
+Total Listings (Priced) =
+CALCULATE([Total Listings], NOT ISBLANK(Fact_Listings[price]))
+
+// ---------- PRICING ----------
+
+Avg Daily Rate =
+AVERAGEX(
+    FILTER(Fact_Listings, NOT Fact_Listings[Is_Price_Outlier]),
+    Fact_Listings[price]
+)
+
+Median Daily Rate = MEDIAN(Fact_Listings[price])
+
+Price Premium Index =
+VAR CityAvg = [Avg Daily Rate]
+VAR LocalAvg =
+    AVERAGEX(
+        FILTER(ALLSELECTED(Fact_Listings), NOT Fact_Listings[Is_Price_Outlier]),
+        Fact_Listings[price]
+    )
+RETURN DIVIDE(LocalAvg, CityAvg) - 1
+
+// ---------- REVENUE (MODELED ESTIMATE — see methodology notes) ----------
+
+Est Annual Revenue (Market) =
+SUMX(
+    FILTER(Fact_Listings, NOT Fact_Listings[Is_Price_Outlier]),
+    Fact_Listings[Estimated_Annual_Revenue]
+)
+
+Est Revenue per Listing = DIVIDE([Est Annual Revenue (Market)], [Total Listings (Priced)])
+
+RevPAL (Revenue per Available Listing) = DIVIDE([Est Annual Revenue (Market)], [Total Listings] * 365)
+
+// ---------- OCCUPANCY / DEMAND ----------
+
+Est Occupancy Rate % = AVERAGE(Fact_Listings[Estimated_Occupancy_Rate])
+
+Review Velocity (Demand Proxy) = AVERAGE(Fact_Listings[reviews_per_month])
+
+Zero Review Listings % =
+DIVIDE(
+    CALCULATE(COUNTROWS(Fact_Listings), Fact_Listings[Is_Never_Reviewed] = TRUE),
+    [Total Listings]
+)   // Expect ~16.5% at baseline
+
+Minimum Nights Avg = AVERAGE(Fact_Listings[minimum_nights])
+
+// ---------- HOST / MARKET STRUCTURE ----------
+
+Active Hosts % =
+DIVIDE(
+    CALCULATE(COUNTROWS(Fact_Listings), Fact_Listings[Is_Active_Host] = TRUE),
+    [Total Listings]
+)
+
+Multi-Listing Host Share % =
+DIVIDE(
+    CALCULATE(COUNTROWS(Fact_Listings), Fact_Listings[Is_Multi_Listing_Host] = TRUE),
+    [Total Listings]
+)   // Expect ~63.5% at baseline — headline exec-summary stat
+
+Market Concentration (HHI) =
+SUMX(
+    Dim_Host,
+    DIVIDE(Dim_Host[ListingsCount], [Total Listings]) ^ 2
+)
+
+// ---------- COMPLIANCE / RISK ----------
+
+Licensed Listings % =
+DIVIDE(
+    CALCULATE(COUNTROWS(Fact_Listings), Fact_Listings[Has_License] = TRUE),
+    [Total Listings]
+)   // Expect ~27% at baseline — flag as compliance risk insight
+
+Inactive Listings % =
+DIVIDE(
+    CALCULATE(COUNTROWS(Fact_Listings), Fact_Listings[Is_Inactive_Listing] = TRUE),
+    [Total Listings]
+)   // availability_365 = 0, expect ~5.3% at baseline
+
+// ---------- ROOM TYPE / MIX ----------
+
+Entire Home Share % =
+DIVIDE(
+    CALCULATE(COUNTROWS(Fact_Listings), Fact_Listings[room_type] = "Entire home/apt"),
+    [Total Listings]
+)   // Expect ~82.7% at baseline
+
+// ============================================================
+// Baseline figures above are from the 2026-06-22 Austin snapshot
+// (11,320 listings). Re-verify these after any data refresh.
+// ============================================================

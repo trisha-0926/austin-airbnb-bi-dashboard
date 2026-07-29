@@ -1,0 +1,25 @@
+{
+  "name": "Austin Airbnb Executive Theme",
+  "dataColors": [
+    "#FF5A5F",
+    "#00A699",
+    "#484848",
+    "#FC642D",
+    "#767676",
+    "#00D1C1",
+    "#8CE071",
+    "#FFB400",
+    "#007A87",
+    "#7B0051"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#484848",
+  "tableAccent": "#FF5A5F",
+  "good": "#00A699",
+  "neutral": "#FFB400",
+  "bad": "#FC642D",
+  "maximum": "#FF5A5F",
+  "center": "#FFB400",
+  "minimum": "#00A699",
+  "null": "#D9D9D9"
+}
